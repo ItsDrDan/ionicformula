@@ -1102,7 +1102,7 @@ const BADGE = n => `https://itsdrdan.github.io/games/brand/badges/${n}.webp`;
 const ico = n => (window.ddIcon ? window.ddIcon(n) : '');
 const STORE = 'ddNameThatCompound.v1';
 const badgeImg = (n, alt = '') => `<img src="${BADGE(n)}" alt="${alt}" loading="lazy" onerror="this.style.visibility='hidden'">`;
-const achImg = id => `<img src="assets/achievements/ach-${id}.webp" alt="" aria-hidden="true" loading="lazy">`;
+const achImg = id => `<img src="assets/achievements/ach-${id}.webp" alt="" aria-hidden="true">`;
 /* Sal's mood follows the feedback: good → correct, bad → oops, info/hint → thinking, new question → idle; victory for achievements and rank-ups (held 4 s) */
 const SAL_MOOD = { good: 'correct', bad: 'oops', info: 'thinking', '': 'idle' }; let salHold = 0;
 function salMood(m, hold, id = 'salMood') {
