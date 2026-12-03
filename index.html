@@ -43,6 +43,7 @@ html.dd-embedded .topbar{position:relative}
 .lede{margin:0;color:var(--muted)}
 details.howplay{margin:4px 0 10px}details.howplay>summary{cursor:pointer;font-weight:600;color:var(--accent-d);font-size:.98rem;display:inline-flex;align-items:center;gap:6px;min-height:40px}
 details.howplay ul{margin:4px 0 0;padding-left:22px;color:var(--muted);font-size:.95rem}
+.howto-row{display:flex;gap:10px;align-items:flex-start;margin:4px 0 10px}.howto-row>.howplay{flex:1;min-width:0;margin:0}
 
 /* chooser */
 .chooser{margin:6px 0 16px}
@@ -236,6 +237,7 @@ html.dd-embedded{scroll-padding-top:8px}
 <link rel="stylesheet" href="https://itsdrdan.github.io/games/brand/itsdrdan.css">
 <script src="https://itsdrdan.github.io/games/brand/icons.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
+<script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head>
 <body><canvas id="celebrationCanvas" aria-hidden="true" hidden></canvas><div class="toasts" id="toasts" aria-live="polite"></div>
 <header class="topbar"><div class="tb">
@@ -248,12 +250,12 @@ html.dd-embedded{scroll-padding-top:8px}
 
 <div class="wrap">
  <section class="intro"><img src="assets/mascot/sal-idle.webp" width="104" height="104" alt="Sal, the Name That Compound! mascot: a salt cube holding up a blank name tag"><div><p class="eyebrow" id="eyebrow">CHEM 1A · Chapter 2.7: Chemical Nomenclature</p><h1>Name That Compound!</h1><p class="lede">Pick a mode, then name compounds or write their formulas.</p></div></section>
- <details class="howplay"><summary><span data-icon="bulb" aria-hidden="true"></span>How to play</summary><ul>
+ <div class="howto-row"><details class="howplay"><summary><span data-icon="bulb" aria-hidden="true"></span>How to play</summary><ul>
   <li>Tap one or more cards below. Each card has topics you can turn on or off.</li>
   <li>Formulas: just type numbers. <b>Ca3(PO4)2</b> turns into <b>Ca₃(PO₄)₂</b> by itself. Capital letters matter (Co is cobalt, CO is carbon monoxide).</li>
   <li>Names: put Roman numerals in parentheses, like <b>iron(III) chloride</b>.</li>
   <li>Stuck? Use <b>Hint</b>, <b>Step by step</b> or <b>Show answer</b>. The <b>Rules</b> button has every naming rule in one place.</li>
-  <li>Skill Check Prep gives you 10 mixed questions and a study plan.</li></ul></details>
+  <li>Skill Check Prep gives you 10 mixed questions and a study plan.</li></ul></details><span id="tourSlot"></span></div>
  <section class="chooser" aria-labelledby="pickTitle">
   <h2 class="pick-title" id="pickTitle"><span class="stepnum">1</span>What do you want to practice? <small>Pick one or more.</small></h2>
   <div class="cats" id="cats"></div>
@@ -298,7 +300,7 @@ html.dd-embedded{scroll-padding-top:8px}
   </div>
  </details>
 
- <section class="panel section" aria-labelledby="progressTitle">
+ <section class="panel section" id="progressSec" aria-labelledby="progressTitle">
   <div class="section-head"><h2 id="progressTitle">Progress &amp; achievements</h2><span id="achCount"></span></div>
   <div class="stat-row"><div class="stat rank"><strong id="rankLine">Ion Rookie</strong><small id="xpText">0 XP</small></div><div class="stat"><strong id="sCorrect">0</strong><small>Correct</small></div><div class="stat"><strong id="sTried">0</strong><small>Tried</small></div><div class="stat"><strong id="sStreak">0</strong><small>Streak</small></div><div class="stat"><strong id="sBest">0</strong><small>Best streak</small></div></div>
   <div class="badges" id="achGrid"></div>
@@ -1552,6 +1554,16 @@ function init() {
   let dopen = ''; try { dopen = (new URLSearchParams(location.search).get('open') || '').toLowerCase(); } catch (e) {}
   if (dopen === 'builder') { const d = $('builderSection'), go = () => d.scrollIntoView({ block: 'start', behavior: 'auto' }); d.open = true; go(); if (document.readyState !== 'complete') addEventListener('load', go, { once: true }); }
   if (!window.ddIcon) addEventListener('load', () => { paintIcons(); renderChooser(); });
+  /* first-time tour (games/brand/tour.v1.js): once per device for a new student (nothing tried in either course); never over the ?open=builder deep link; 🧭 Tour replays it */
+  if (window.ddTour) ddTour.init({ id: 'ionicformula', button: '#tourSlot', isNew: () => !['3A', '1A'].some(k => PALL[k] && (PALL[k].tried || PALL[k].xp)), auto: () => !dopen, steps: () => [
+    ['#course', 'Pick your class first: <b>CHEM 3A</b> or <b>CHEM 1A</b>. It sets which compounds you get.'],
+    ['#cats', '<b>Step 1:</b> tap one or more cards. Each card has topics you can turn on or off.'],
+    ['#skillCard', '<b>Skill Check Prep</b>: 10 mixed questions, then a study plan.'],
+    ['#play', 'Your question shows up here. Type the name or formula, then tap <b>Check</b>. Just type numbers: Ca3(PO4)2 turns into Ca₃(PO₄)₂. Stuck? Tap <b>Hint</b>, <b>Step by step</b> or <b>Show answer</b>.'],
+    ['#rulesBtn', '<b>Rules</b> (the book button at the top) has every naming rule in one place.'],
+    ['#builderSection', '<b>Free Builder</b>: build any ionic compound with charge pieces, then name it.'],
+    ['#progressSec', 'Your XP, streak, and achievements live here.']
+  ].filter(([q]) => { const e = document.querySelector(q); return e && e.getClientRects().length; }) });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 </script>
