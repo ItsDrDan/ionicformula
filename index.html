@@ -237,7 +237,7 @@ html.dd-embedded{scroll-padding-top:8px}
 <link rel="stylesheet" href="https://itsdrdan.github.io/games/brand/itsdrdan.css">
 <script src="https://itsdrdan.github.io/games/brand/icons.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
-<script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
+<script src="https://itsdrdan.github.io/games/brand/tour.v2.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 </head>
 <body><canvas id="celebrationCanvas" aria-hidden="true" hidden></canvas><div class="toasts" id="toasts" aria-live="polite"></div>
 <header class="topbar"><div class="tb">
@@ -1554,15 +1554,15 @@ function init() {
   let dopen = ''; try { dopen = (new URLSearchParams(location.search).get('open') || '').toLowerCase(); } catch (e) {}
   if (dopen === 'builder') { const d = $('builderSection'), go = () => d.scrollIntoView({ block: 'start', behavior: 'auto' }); d.open = true; go(); if (document.readyState !== 'complete') addEventListener('load', go, { once: true }); }
   if (!window.ddIcon) addEventListener('load', () => { paintIcons(); renderChooser(); });
-  /* first-time tour (games/brand/tour.v1.js): once per device for a new student (nothing tried in either course); never over the ?open=builder deep link; 🧭 Tour replays it */
+  /* first-time tour (games/brand/tour.v2.js): once per device for a new student (nothing tried in either course); never over the ?open=builder deep link; 🧭 Tour replays it */
   if (window.ddTour) ddTour.init({ id: 'ionicformula', button: '#tourSlot', isNew: () => !['3A', '1A'].some(k => PALL[k] && (PALL[k].tried || PALL[k].xp)), auto: () => !dopen, steps: () => [
     ['#course', 'Pick your class first: <b>CHEM 3A</b> or <b>CHEM 1A</b>. It sets which compounds you get.'],
+    ['#rulesBtn', '<b>Rules</b> (the book button at the top) has every naming rule in one place.'],
     ['#cats', '<b>Step 1:</b> tap one or more cards. Each card has topics you can turn on or off.'],
     ['#skillCard', '<b>Skill Check Prep</b>: 10 mixed questions, then a study plan.'],
-    ['#play', 'Your question shows up here. Type the name or formula, then tap <b>Check</b>. Just type numbers: Ca3(PO4)2 turns into Ca₃(PO₄)₂. Stuck? Tap <b>Hint</b>, <b>Step by step</b> or <b>Show answer</b>.'],
-    ['#rulesBtn', '<b>Rules</b> (the book button at the top) has every naming rule in one place.'],
-    ['#builderSection', '<b>Free Builder</b>: build any ionic compound with charge pieces, then name it.'],
-    ['#progressSec', 'Your XP, streak, and achievements live here.']
+    ['#emptyBox', 'Your question shows up here once you pick a card above.'],
+    ['#play .actions', 'Type the name or formula, then tap <b>Check</b>. Ca3(PO4)2 turns into Ca₃(PO₄)₂. Stuck? <b>Hint</b>, <b>Step by step</b> or <b>Show answer</b>.'],
+    ['#progressSec', '<b>Progress &amp; achievements</b>: your XP and streak. Saved on this device.']
   ].filter(([q]) => { const e = document.querySelector(q); return e && e.getClientRects().length; }) });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
