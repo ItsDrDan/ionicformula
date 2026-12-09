@@ -240,6 +240,7 @@ html.dd-embedded{scroll-padding-top:8px}
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/party.v1.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/tour.v2.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
+<script src="https://itsdrdan.github.io/games/brand/mathfmt.v1.js"></script><!-- OpenStax-style equations (ddMath): display only -->
 </head>
 <body><canvas id="celebrationCanvas" aria-hidden="true" hidden></canvas><div class="toasts" id="toasts" aria-live="polite"></div>
 <header class="topbar"><div class="tb">
@@ -1104,6 +1105,12 @@ var generate = function (topic, opts) { return GENERATORS[topic](opts || {}); };
 const $ = id => document.getElementById(id);
 const BADGE = n => `https://itsdrdan.github.io/games/brand/badges/${n}.webp`;
 const ico = n => (window.ddIcon ? window.ddIcon(n) : '');
+/* OpenStax-style equations (games/brand/mathfmt.v1.js): the charge check of a worked answer ("2(+3) + 3(−2) = 0 ✓")
+   and the charge arithmetic in step-by-step and feedback sit on their own centered line. No variables in this game.
+   Display only: grading never reads this output. tools/check-mathfmt.js runs the same transforms on every topic. */
+const MF = window.ddMath ? window.ddMath.config({ vars: [], chem: true }) : null;
+const mfSol = h => (MF && h ? String(h).replace(/<li>Check: ([^<]*)<\/li>/g, (m, e) => `<li>Check:${MF.eq(e)}</li>`) : h);
+const mfDisp = h => (MF && h ? MF.disp(mfSol(h)) : h);
 const STORE = 'ddNameThatCompound.v1';
 const badgeImg = (n, alt = '') => `<img src="${BADGE(n)}" alt="${alt}" loading="lazy" onerror="this.style.visibility='hidden'">`;
 const achImg = id => `<img src="assets/achievements/ach-${id}.webp" alt="" aria-hidden="true">`;
@@ -1339,7 +1346,7 @@ function finishQuestion() {
   $('nextBtn').innerHTML = (state.quiz && state.quiz.i === state.quiz.plan.length - 1 ? 'See my results ' : 'Next question ') + ico('arrow');
   if (!coarse()) { try { $('nextBtn').focus({ preventScroll: true }); } catch (e) {} }
 }
-function setFeedback(kind, html) { const f = $('feedback'); f.className = 'feedback ' + kind; f.innerHTML = html; salMood(SAL_MOOD[kind] || 'idle'); }
+function setFeedback(kind, html) { const f = $('feedback'); f.className = 'feedback ' + kind; f.innerHTML = mfDisp(html); salMood(SAL_MOOD[kind] || 'idle'); }
 function showSolution() {
   const q = state.q; if (!q) return;
   if (!state.done) {
@@ -1372,8 +1379,8 @@ function renderGuide() {
   $('guide').innerHTML = q.steps.map((s, i) => {
     const cls = i < q._g.at ? 'done' : i === q._g.at ? 'current' : 'later', right = s.choices ? s.choices.find(c => c.ok) : null;
     let body = '';
-    if (!s.final && i < q._g.at) body = `<div class="gwhy"><b>${right.html}</b>. ${s.why || ''}</div>`;
-    else if (!s.final && i === q._g.at) body = `<div class="gchoices">${s.choices.map((c, k) => `<button type="button" class="choice" data-g="${i}" data-k="${k}">${c.html}</button>`).join('')}</div>${q._g.msg[i] ? `<div class="gwhy bad">${q._g.msg[i]}</div>` : ''}`;
+    if (!s.final && i < q._g.at) body = `<div class="gwhy">${mfDisp(`<b>${right.html}</b>. ${s.why || ''}`)}</div>`;
+    else if (!s.final && i === q._g.at) body = `<div class="gchoices">${s.choices.map((c, k) => `<button type="button" class="choice" data-g="${i}" data-k="${k}">${c.html}</button>`).join('')}</div>${q._g.msg[i] ? `<div class="gwhy bad">${mfDisp(q._g.msg[i])}</div>` : ''}`;
     return `<div class="gstep ${cls}"><div class="gnum">Step ${i + 1} of ${q.steps.length}</div><div class="gask">${s.ask}</div>${body}</div>`;
   }).join('');
 }
