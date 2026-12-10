@@ -1081,7 +1081,7 @@ function acidAnionChoices(x){
   return shuffle(out.slice(0, 4));
 }
 function genAcid(fam){
-  const pool = ACIDS.filter(x => (fam === 'bin') === (x.family === 'binary'));
+  const pool = ACIDS.filter(x => (fam === 'bin') === (x.family === 'binary') && !(state.course === '3A' && x.formula === 'HCN')); // class: binary acids are a halide or sulfide
   let x, t = 0; do { x = pick(pool); } while(!fresh('acid' + x.formula) && ++t < 20);
   const dir = chance(.5) ? 'name' : 'formula', oxy = x.family === 'oxyacid', aq = oxy ? '' : '(aq)'; // binary acids are written with (aq) in class
   const ending = x.form === 'ide' ? 'hydro-…-ic acid' : /^(ite|hypo)$/.test(x.form) ? '-ous acid' : '-ic acid';
