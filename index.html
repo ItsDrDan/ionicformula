@@ -241,6 +241,7 @@ html.dd-embedded{scroll-padding-top:8px}
 <script src="https://itsdrdan.github.io/games/brand/icons.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/party.v1.js" defer></script>
+<script src="https://itsdrdan.github.io/games/brand/methods.v1.js" defer></script><!-- "How we solve it in class" cards (ddMethod) -->
 <script src="https://itsdrdan.github.io/games/brand/tour.v2.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 <script src="https://itsdrdan.github.io/games/brand/mathfmt.v1.js"></script><!-- OpenStax-style equations (ddMath): display only -->
 </head>
@@ -1360,15 +1361,15 @@ function grade(ok, slip, note) {
     let xp = 10; if (first) xp += 5; if (!state.helped) xp += 5;
     if (first) { P.streak++; P.best = Math.max(P.best, P.streak); xp += 2 * Math.min(P.streak, 5); }
     P.xp += xp; P.correct++; if (!state.helped && first) P.noHelp++;
-    setFeedback('good', `<b>${pick(['Correct!', 'Nice work!', 'You got it!', 'Exactly right!', 'Nailed it!'])}</b> <span class="xp-pop">+${xp} XP</span>${note ? ' ' + note : ''}<div class="sol">${q.solution}</div>`);
+    setFeedback('good', `<b>${pick(['Correct!', 'Nice work!', 'You got it!', 'Exactly right!', 'Nailed it!'])}</b> <span class="xp-pop">+${xp} XP</span>${note ? ' ' + note : ''}<div class="sol">${q.solution}</div>`, methodCard(q));
     finishQuestion();
   } else {
     if (first) P.streak = 0;
-    let msg = `<b>Not quite.</b> ${note || 'Check the rule and try again.'}`;
-    if (state.quiz) { msg += `<div class="sol">Answer: <b>${q.answer}</b>${q.solution}</div>`; state.done = true; finishQuestion(); }
+    let msg = `<b>Not quite.</b> ${note || 'Check the rule and try again.'}`, tail = '';
+    if (state.quiz) { msg += `<div class="sol">Answer: <b>${q.answer}</b>${q.solution}</div>`; tail = methodCard(q); state.done = true; finishQuestion(); }
     else if (state.tries >= 2) { msg += '<br>Stuck? Try <b>Step by step</b> or <b>Show answer</b>.'; $('solBtn').classList.add('pulse'); }
     else if (!state.guideOn && q.steps && q.steps.length) msg += '<br>Want help? Tap <b>Step by step</b>.';
-    setFeedback('bad', msg);
+    setFeedback('bad', msg, tail);
   }
   save(); renderStats(); checkAch();
 }
@@ -1381,13 +1382,25 @@ function finishQuestion() {
   $('nextBtn').innerHTML = (state.quiz && state.quiz.i === state.quiz.plan.length - 1 ? 'See my results ' : 'Next question ') + ico('arrow');
   if (!coarse()) { try { $('nextBtn').focus({ preventScroll: true }); } catch (e) {} }
 }
-function setFeedback(kind, html) { const f = $('feedback'); f.className = 'feedback ' + kind; f.innerHTML = mfDisp(html); salMood(SAL_MOOD[kind] || 'idle'); }
+function setFeedback(kind, html, tail) { const f = $('feedback'); f.className = 'feedback ' + kind; f.innerHTML = mfDisp(html) + (tail || ''); salMood(SAL_MOOD[kind] || 'idle'); }
+/* "How we solve it in class" card (shared games/brand/methods.v1.js), picked from the topic (and the metal for a Type II name).
+   Shown only with the answer, outside mfDisp. Hydrates are CHEM 1A only and have no class card. */
+const METHOD_OF = { 'f2n-t1': 'name.ionicName', 'f2n-t2': 'name.romanNumeral', 'n2f-t1': 'name.swapDrop', 'n2f-t2': 'name.swapDrop', 'n2f-poly': 'name.swapDropPoly',
+  'f2n-cov': 'name.covalent', 'n2f-cov': 'name.covalent', 'sort-ic': 'name.ionicOrCovalent', 'sort-type': 'name.ionicOrCovalent', 'acid-bin': 'name.binaryAcid', 'acid-oxy': 'name.oxyacid', 'acid-pair': 'name.oxyacid' };
+function methodId(q) {
+  if (!q) return '';
+  if (q.topic === 'f2n-poly') return q.c && q.c.type === 2 ? 'name.romanNumeral' : 'name.ionicName';
+  if (q.topic === 'n2f-build') return q.flags && q.flags.set === 'poly' ? 'name.swapDropPoly' : 'name.swapDrop';
+  if (/^acid-/.test(q.topic) && q.acid) return q.acid.family === 'binary' ? 'name.binaryAcid' : 'name.oxyacid';
+  return METHOD_OF[q.topic] || '';
+}
+function methodCard(q) { const id = methodId(q); return id && window.ddMethod ? ddMethod.html(id) : ''; }
 function showSolution() {
   const q = state.q; if (!q) return;
   if (!state.done) {
     if (!state.logged) { ddLog(false, 'gave-up'); P.tried++; bumpTopic(q.topic, false); P.streak = 0; if (state.quiz) state.quiz.results.push({ topic: q.topic, tag: q.tag, ok: false }); }
     state.done = true; state.helped = true; save(); renderStats();
-    setFeedback('info', `<b>Answer: ${q.answer}</b><div class="sol">${q.solution}</div>`); finishQuestion();
+    setFeedback('info', `<b>Answer: ${q.answer}</b><div class="sol">${q.solution}</div>`, methodCard(q)); finishQuestion();
   }
 }
 const coarse = () => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } };
@@ -1615,7 +1628,7 @@ function init() {
     ['#cats', '<b>Practice</b>: tap one or more cards. Each card has topics you can turn on or off.'],
     ['#skillCard', '<b>Test yourself</b> when you are ready: <b>Skill Check Prep</b> is 10 mixed questions, then a study plan.'],
     ['#emptyBox', 'Your question shows up here once you pick a card above.'],
-    ['#play .actions', 'Type the name or formula, then tap <b>Check</b>. Ca3(PO4)2 turns into Ca₃(PO₄)₂. Stuck? <b>Hint</b>, <b>Step by step</b> or <b>Show answer</b>. After you check, <b>Next question →</b> shows up right under the explanation.'],
+    ['#play .actions', 'Type the name or formula, then tap <b>Check</b>. Ca3(PO4)2 turns into Ca₃(PO₄)₂. Stuck? <b>Hint</b>, <b>Step by step</b> or <b>Show answer</b>. Under the answer, <b>📋 How we solve it in class</b> lists the steps the way Dr. Dan does them in class. After you check, <b>Next question →</b> shows up right under the explanation.'],
     ['#skipBtn', 'Want a different question? Tap <b>Skip ↻</b>.'],
     ['#progressSec', '<b>Progress &amp; achievements</b>: your XP and streak. Saved on this device.']
   ].filter(([q]) => { const e = document.querySelector(q); return e && e.getClientRects().length; }) });
