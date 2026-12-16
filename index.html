@@ -164,6 +164,8 @@ button.pt-cell:hover{border-color:var(--accent);box-shadow:0 2px 6px #4b57d133}
 .record{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
 .record label{display:block;font-weight:800;font-size:.85rem;color:var(--muted);margin-bottom:4px}
 .record input{width:100%;padding:10px 12px;font-size:1.1rem;min-height:50px;border:1.5px solid var(--line2);border-radius:12px}
+.fam{display:grid;gap:8px;margin-top:12px}.fam-row{display:grid;grid-template-columns:1fr 8.5em;gap:10px;align-items:center;padding:8px 10px;border:1.5px solid var(--line2);border-radius:12px;background:#fff}.fam-left{font-family:var(--font-display);font-weight:600;font-size:1.1rem;color:#2b3760}.fam-pick{min-height:48px;width:100%;font-size:1rem;font-weight:700;color:#2b3760;border:1.5px solid var(--line2);border-radius:10px;background:#fff;padding:6px 8px}.fam-row.right{border-color:#3a9a71;background:var(--mint)}.fam-row.wrong{border-color:#d9534f;background:#fff5f5}.fam-why{grid-column:1/-1;font-size:.95rem;font-weight:600;color:#8a2a2a;line-height:1.4}
+.fam.names .fam-row{grid-template-columns:6.5em 1fr}@media (max-width:480px){.fam.names .fam-row{grid-template-columns:1fr;gap:6px}}
 .type-pick{display:flex;gap:8px}.type-pick .choice{flex:1;min-height:50px;padding:8px 10px;text-align:center}
 .type-pick .choice[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-d)}
 .fb-row{padding:6px 0}.fb-row.ok{color:var(--mint-ink)}.fb-row.bad{color:var(--rose-ink)}
@@ -897,12 +899,13 @@ const TOPICS = {
   'acid-bin': { label: 'hydro-…-ic acids', video: 'acids' },
   'acid-oxy': { label: 'Oxyacids (-ic / -ous)', video: 'acids' },
   'acid-pair':{ label: 'Which acid? Which ion?', video: 'acids' },
+  'acid-fam': { label: 'Acid families (side by side)', video: 'acids' },
 };
 const CATEGORIES = [
   { id: 'f2n', title: 'Formula → Name', blurb: 'See a formula, type its name', badge: 'lattice', topics: ['f2n-t1', 'f2n-t2', 'f2n-poly', 'f2n-cov', 'f2n-hyd'] },
   { id: 'n2f', title: 'Name → Formula', blurb: 'Swap-drop, reduce, write it', badge: 'balance', topics: ['n2f-t1', 'n2f-t2', 'n2f-poly', 'n2f-cov', 'n2f-build', 'n2f-hyd'] },
   { id: 'sort', title: 'Ionic or Covalent?', blurb: 'Sort it before you name it', badge: 'molecule', topics: ['sort-ic', 'sort-type'] },
-  { id: 'acids', title: 'Acids', blurb: 'hydro-…-ic, -ic and -ous', badge: 'acidbase', topics: ['acid-bin', 'acid-oxy', 'acid-pair'] },
+  { id: 'acids', title: 'Acids', blurb: 'hydro-…-ic, -ic and -ous', badge: 'acidbase', topics: ['acid-bin', 'acid-oxy', 'acid-pair', 'acid-fam'] },
 ];
 const tagOf = set => ({ t1: 'Type I', t2: 'Type II', poly: 'Polyatomic' }[set]);
 
@@ -1160,11 +1163,86 @@ function genAcidPair(){
     steps: [{ ask: `${cap(W)} ends in…`, choices: [{ html: '-ic: from an -ate ion', ok: /ic acid$/.test(W) }, { html: '-ous: from an -ite ion', ok: /ous acid$/.test(W) }], why: 'ic ↔ ate, ous ↔ ite.' }] };
 }
 
+/* Acid families: one element's acids side by side (HCl, HClO, HClO2, HClO3, HClO4), so -ic/-ous, per- and hypo- are told apart
+   by oxygen count (survey + class report: acid-suffix and ite/ate slips). Kind 'match': a picker on every row. */
+const ELEMENT_NAME = { Cl: 'Chlorine', Br: 'Bromine', I: 'Iodine', S: 'Sulfur', N: 'Nitrogen', P: 'Phosphorus', Se: 'Selenium', As: 'Arsenic', C: 'Carbon', B: 'Boron', Si: 'Silicon', F: 'Fluorine', Te: 'Tellurium' };
+const FAM_WEIGHT = { Cl: 4, S: 3, N: 3, P: 2, Br: 2, I: 2 };
+const plainSub = f => String(f).replace(/\d/g, d => SUBD[d]);
+const oCount = x => { const m = x.aSym.match(/O(\d*)$/); return m ? +(m[1] || 1) : 0; };
+function acidFamilies(){
+  const fam = {};
+  ACIDS.forEach(x => { if (x.form === 'other' || x.aSym === 'CN') return; const r = x.aSym.match(/^[A-Z][a-z]?/)[0]; (fam[r] || (fam[r] = [])).push(x); });
+  return Object.keys(fam).filter(r => fam[r].length >= 2).map(r => ({ root: r, acids: fam[r].slice().sort((a, b) => oCount(a) - oCount(b)) }));
+}
+function ateOf(x){   // the -ate ion this acid is counted from (the one on the Green Sheet)
+  const d = { ate: 0, ite: 1, per: -1, hypo: 2 }[x.form] || 0;
+  return { name: x.anion.replace(/^(per|hypo)/, '').replace(/ite$/, 'ate'), ion: `${fHTML(changeOxygenCount(x.aSym, d))}${chargeSup(x.charge, false)}` };
+}
+const ACID_RULE = { ide: '‑ide → hydro‑…‑ic acid', ate: '‑ate → ‑ic acid', ite: '‑ite → ‑ous acid', per: 'per‑…‑ate → per‑…‑ic acid', hypo: 'hypo‑…‑ite → hypo‑…‑ous acid' };   // non-breaking hyphens: an ending never splits from its dash
+function famRowWhy(x, dir){   // points at the ion and the rule, leaves the last step to the student
+  const ion = acidAnionIon(x), a = ateOf(x);
+  if (dir === 'name') {
+    if (x.form === 'ide') return `${fHTML(x.formula)} has no oxygen. Take off the H${x.charge > 1 ? '’s' : ''}: ${ion} is ${x.anion}. What does -ide become?`;
+    if (x.form === 'ate') return `Take off the H${x.charge > 1 ? '’s' : ''}: ${ion} is ${x.anion}, the -ate ion on the Green Sheet. What does -ate become?`;
+    if (x.form === 'ite') return `Take off the H${x.charge > 1 ? '’s' : ''}: ${ion} has one O fewer than ${a.name} (${a.ion}), so it is ${x.anion}. What does -ite become?`;
+    if (x.form === 'per') return `Take off the H: ${ion} has one O more than ${a.name} (${a.ion}), so it is ${x.anion}. Keep per- and change the ending.`;
+    return `Take off the H: ${ion} has two O fewer than ${a.name} (${a.ion}), so it is ${x.anion}. Keep hypo- and change the ending.`;
+  }
+  if (x.form === 'ide') return `${cap(x.name)} starts with hydro-, so it has <b>no oxygen</b>: it comes from ${x.anion}, ${ion}. Add H⁺ to cancel the charge.`;
+  if (x.form === 'ate') return `-ic acid comes from the -ate ion: ${x.anion}, ${ion}. Add H⁺ to cancel the charge.`;
+  if (x.form === 'ite') return `-ous acid comes from the -ite ion: ${x.anion}, one O fewer than ${a.name} (${a.ion}). Add H⁺ to cancel the charge.`;
+  if (x.form === 'per') return `per-…-ic acid comes from ${x.anion}: one O more than ${a.name} (${a.ion}).`;
+  return `hypo-…-ous acid comes from ${x.anion}: two O fewer than ${a.name} (${a.ion}).`;
+}
+function famSlip(x, y){
+  if (!y) return 'other';
+  if (x.family !== y.family) return 'acid-suffix';
+  if (/^(per|hypo)$/.test(x.form) || /^(per|hypo)$/.test(y.form)) return 'per-hypo';
+  return 'ite-ate-swap';
+}
+function genAcidFam(){
+  const fams = acidFamilies(), w = fams.map(f => FAM_WEIGHT[f.root] || 1);
+  let f, t = 0;
+  do { let r = Math.random() * w.reduce((a, b) => a + b, 0); f = fams[fams.length - 1]; for (let i = 0; i < fams.length; i++) { r -= w[i]; if (r <= 0) { f = fams[i]; break; } } } while (!fresh('fam' + f.root) && ++t < 20);
+  const dir = chance(.5) ? 'name' : 'formula', rows = shuffle(f.acids.slice()), opts = shuffle(f.acids.slice());
+  const left = x => dir === 'name' ? fHTML(x.formula) : x.name, right = x => dir === 'name' ? x.name : plainSub(x.formula);
+  const elName = ELEMENT_NAME[f.root] || f.root, ate = f.acids.find(x => x.form === 'ate'), ite = f.acids.find(x => x.form === 'ite');
+  const ladder = f.acids.map(x => `<li>${fHTML(x.formula)}: ${x.anion} (${acidAnionIon(x)}), ${ACID_RULE[x.form]}: <b>${x.name}</b></li>`).join('');
+  const q = { topic: 'acid-fam', tag: `${elName} acids`, kind: 'match', video: 'acids', flags: { acid: 1 }, dir, rows, eq: `${elName} acids`, eqText: true,
+    prompt: dir === 'name' ? 'Pick the name for each acid.' : 'Pick the formula for each acid.',
+    answer: f.acids.map(x => `${fHTML(x.formula)} = ${x.name}`).join('; '),
+    solution: `<p>Fewest O to most O:</p><ol>${ladder}</ol><p>Start from the ‑ate ion on the Green Sheet (‑ic acid). One O fewer: ‑ite (‑ous acid). One more: per‑…‑ic. Two fewer: hypo‑…‑ous. No O at all: hydro‑…‑ic.</p>`,
+    hint: '<span class="tip">Professor Tip:</span> Count the O’s. Find the -ate ion on the Green Sheet first (“I hate this mnemonic”: -ate → -ic). One O fewer is -ite (“Sprite is delicious”: -ite → -ous). One more O: per-…-ic. Two fewer: hypo-…-ous. No O: hydro-…-ic.',
+    steps: [] };
+  const pickStep = (target, ask, why) => ({ ask, why, choices: rows.map(x => ({ html: left(x), ok: x === target, why: famRowWhy(x, dir).replace(/ (What does|Keep|Add) .*$/, '') })) });
+  if (ate) q.steps.push(pickStep(ate, dir === 'name' ? `Which one comes from the -ate ion on the Green Sheet, ${acidAnionIon(ate)} (${ate.anion})?` : 'Which one is the -ic acid, from the -ate ion on the Green Sheet?', `${cap(ate.anion)} → ${ate.name}.`));
+  if (ite) q.steps.push(pickStep(ite, dir === 'name' ? 'Which one has one O fewer than that (the -ite ion)?' : 'Which one is the -ous acid, from the -ite ion (one O fewer)?', `${cap(ite.anion)} → ${ite.name}.`));
+  q.steps.push({ ask: dir === 'name' ? 'Now pick a name in every row.' : 'Now pick a formula in every row.', final: true });
+  q.render = root => {
+    root.innerHTML = `<div class="fam${dir === 'name' ? ' names' : ''}">${rows.map((x, i) => `<label class="fam-row" data-row="${i}"><span class="fam-left">${left(x)}</span><select class="fam-pick" data-row="${i}" aria-label="${dir === 'name' ? 'Name for ' + plainSub(x.formula) : 'Formula for ' + x.name}"><option value="">Pick…</option>${opts.map((y, k) => `<option value="${k}">${right(y)}</option>`).join('')}</select><span class="fam-why" hidden></span></label>`).join('')}</div>`;
+    root.addEventListener('change', e => { const r = e.target.closest('.fam-row'); if (r && !state.done) { r.classList.remove('wrong'); r.querySelector('.fam-why').hidden = true; } });
+  };
+  q.check = () => {
+    const sels = [...$('art').querySelectorAll('.fam-pick')];
+    if (sels.some(s => s.value === '')) return { ok: false, slip: 'format', note: 'Pick an answer in every row first.' };
+    let right = 0, slip = '';
+    sels.forEach((s, i) => {
+      const x = rows[i], y = opts[+s.value], ok = x === y, row = s.closest('.fam-row'), why = row.querySelector('.fam-why');
+      row.classList.toggle('right', ok); row.classList.toggle('wrong', !ok);
+      why.hidden = ok; why.innerHTML = ok ? '' : mfDisp(famRowWhy(x, dir)).replace(/(^|[\s(])-(?=[a-z])/g, '$1\u2011'); /* -ate, -ite never split from the dash */
+      if (ok) right++; else if (!slip) slip = famSlip(x, y);
+    });
+    return right === rows.length ? { ok: true } : { ok: false, slip, note: `${right} of ${rows.length} rows are right. Each red row says where to look.` };
+  };
+  q.reveal = () => { $('art').querySelectorAll('.fam-pick').forEach((s, i) => { s.value = String(opts.indexOf(rows[i])); const row = s.closest('.fam-row'); row.classList.remove('wrong'); row.classList.add('right'); row.querySelector('.fam-why').hidden = true; s.disabled = true; }); };
+  return q;
+}
+
 const GENERATORS = {
   'f2n-t1': o => genIonic('name', 't1', o), 'f2n-t2': o => genIonic('name', 't2', o), 'f2n-poly': o => genIonic('name', 'poly', o), 'f2n-cov': () => genCov('name'), 'f2n-hyd': () => genHyd('name'),
   'n2f-t1': o => genIonic('formula', 't1', o), 'n2f-t2': o => genIonic('formula', 't2', o), 'n2f-poly': o => genIonic('formula', 'poly', o), 'n2f-cov': () => genCov('formula'), 'n2f-build': genBuild, 'n2f-hyd': () => genHyd('formula'),
   'sort-ic': () => genSort('ic'), 'sort-type': () => genSort('type'),
-  'acid-bin': () => genAcid('bin'), 'acid-oxy': () => genAcid('oxy'), 'acid-pair': genAcidPair,
+  'acid-bin': () => genAcid('bin'), 'acid-oxy': () => genAcid('oxy'), 'acid-pair': genAcidPair, 'acid-fam': genAcidFam,
 };
 var generate = function (topic, opts) { return GENERATORS[topic](opts || {}); };
 </script>
@@ -1214,7 +1292,7 @@ const ACH = [
   ['poly', 'Green Sheet Guru', '10 polyatomic questions right', 'lattice', P => tc(P, ['f2n-poly', 'n2f-poly']) >= 10],
   ['prefix', 'Prefix Pro', '10 covalent molecules right', 'molecule', P => tc(P, ['f2n-cov', 'n2f-cov']) >= 10],
   ['sorter', 'Sorting Hat', '10 sorting questions right', 'checklist', P => tc(P, ['sort-ic', 'sort-type']) >= 10],
-  ['acid', 'Acid Ace', '10 acid questions right', 'acidbase', P => tc(P, ['acid-bin', 'acid-oxy', 'acid-pair']) >= 10],
+  ['acid', 'Acid Ace', '10 acid questions right', 'acidbase', P => tc(P, ['acid-bin', 'acid-oxy', 'acid-pair', 'acid-fam']) >= 10],
   ['build', 'Master Builder', 'Build 5 compounds', 'bridge', P => tc(P, 'n2f-build') >= 5],
   ['skill', 'Skill Check Ready', 'Score 8+ on Skill Check Prep', 'trophy', P => (P.bestQuiz || 0) >= 8]
 ];
@@ -1296,15 +1374,16 @@ function newQuestion(focus) {
   if (state.quiz) { $('quizTag').textContent = `Question ${state.quiz.i + 1} of ${state.quiz.plan.length}`; $('quizBar').firstElementChild.style.width = (state.quiz.i / state.quiz.plan.length * 100) + '%'; }
   const eq = $('equation'); eq.innerHTML = q.eq || ''; eq.classList.toggle('text', !!q.eqText);
   $('prompt').innerHTML = q.prompt;
-  const isChoice = q.kind === 'choice', isBuild = q.kind === 'build';
+  const isChoice = q.kind === 'choice', isBuild = q.kind === 'build', isMatch = q.kind === 'match';
   $('art').innerHTML = isBuild ? '<div id="qbRoot" style="margin-top:12px"></div>' : '';
+  if (isMatch) { const r = document.createElement('div'); $('art').appendChild(r); q.render(r); }
   if (isBuild) state.qb = makeBuilder($('qbRoot'), q.bankC, q.bankA);
   $('answerRow').hidden = isChoice; $('choices').hidden = !isChoice; $('choices').classList.toggle('grid', !!q.grid);
-  const inp = $('answer'); inp.value = ''; inp.disabled = false; inp.hidden = isBuild; inp.placeholder = q.placeholder || 'Type your answer';
+  const inp = $('answer'); inp.value = ''; inp.disabled = false; inp.hidden = isBuild || isMatch; inp.placeholder = q.placeholder || 'Type your answer';
   inp.classList.toggle('formula', isFormulaQ(q)); inp.setAttribute('aria-label', isFormulaQ(q) ? 'Your formula' : 'Your answer');
   $('checkBtn').textContent = 'Check'; $('checkBtn').hidden = false;
   if (isChoice) $('choices').innerHTML = q.choices.map((c, i) => `<button type="button" class="choice" data-choice="${i}">${c.html}</button>`).join('');
-  $('typingNote').innerHTML = isChoice ? '' : isBuild ? 'Tap an ion to add a piece. Tap a piece to remove it.' : isFormulaQ(q) ? `Numbers turn into subscripts: Ca3(PO4)2 → Ca₃(PO₄)₂. Capital letters matter.${q.topic.endsWith('hyd') ? ' For the hydrate dot, type * or a period.' : ''}` : 'Spelling counts. Roman numerals go in parentheses: iron(III).';
+  $('typingNote').innerHTML = isChoice ? '' : isMatch ? 'Tap each box and pick. Then tap Check.' : isBuild ? 'Tap an ion to add a piece. Tap a piece to remove it.' : isFormulaQ(q) ? `Numbers turn into subscripts: Ca3(PO4)2 → Ca₃(PO₄)₂. Capital letters matter.${q.topic.endsWith('hyd') ? ' For the hydrate dot, type * or a period.' : ''}` : 'Spelling counts. Roman numerals go in parentheses: iron(III).';
   $('ptNote').textContent = isFormulaQ(q) ? 'tap a symbol to type it' : 'reference';
   $('feedback').className = 'feedback'; $('feedback').innerHTML = ''; salMood('idle');
   $('hintBox').hidden = true; $('nextBtn').hidden = true; $('solBtn').classList.remove('pulse');
@@ -1312,7 +1391,7 @@ function newQuestion(focus) {
   $('guideBtn').hidden = !q.steps || !q.steps.length; setGuide(state.guideOn && !state.quiz);
   setVideoFor(q.video || T.video);
   renderChooser(); paintIcons($('play'));
-  if (focus && !isChoice && !isBuild && !coarse()) { try { inp.focus({ preventScroll: true }); } catch (e) {} }
+  if (focus && !isChoice && !isBuild && !isMatch && !coarse()) { try { inp.focus({ preventScroll: true }); } catch (e) {} }
 }
 
 /* ---------- ion-piece builder (quiz "Build it" + Free Builder) ---------- */
@@ -1362,6 +1441,7 @@ function makeBuilder(root, cats, ans, onChange) {
 /* ---------- checking + scoring ---------- */
 function check() {
   const q = state.q; if (!q) return; if (state.done) return next();
+  if (q.kind === 'match') { const res = q.check(); if (res.slip === 'format') { setFeedback('info', res.note); return; } return grade(res.ok, res.slip, res.note); }
   if (q.kind === 'build') { const res = q.check(state.qb.st); if (res.slip === 'format') { setFeedback('info', res.note); return; } return grade(res.ok, res.slip, res.note); }
   const raw = $('answer').value;
   if (!raw.trim()) { setFeedback('info', 'Type an answer first.'); return; }
@@ -1412,6 +1492,7 @@ function finishQuestion() {
   $('hintBtn').hidden = true; $('solBtn').hidden = true; /* nothing left to hint at; Step by step and Video stay for review */
   if (state.q.kind === 'choice') document.querySelectorAll('#choices .choice').forEach((b, i) => { b.disabled = true; if (state.q.choices[i].ok) b.classList.add('right'); });
   if (state.q.kind === 'build') $('art').querySelectorAll('button').forEach(b => { b.disabled = true; });
+  if (state.q.kind === 'match') state.q.reveal();
   $('nextBtn').hidden = false;
   $('nextBtn').innerHTML = (state.quiz && state.quiz.i === state.quiz.plan.length - 1 ? 'See my results ' : 'Next question ') + ico('arrow');
   if (!coarse()) { try { $('nextBtn').focus({ preventScroll: true }); } catch (e) {} }
@@ -1420,7 +1501,7 @@ function setFeedback(kind, html, tail) { const f = $('feedback'); f.className = 
 /* "How we solve it in class" card (shared games/brand/methods.v1.js), picked from the topic (and the metal for a Type II name).
    Shown only with the answer, outside mfDisp. Hydrates are CHEM 1A only and have no class card. */
 const METHOD_OF = { 'f2n-t1': 'name.ionicName', 'f2n-t2': 'name.romanNumeral', 'n2f-t1': 'name.swapDrop', 'n2f-t2': 'name.swapDrop', 'n2f-poly': 'name.swapDropPoly',
-  'f2n-cov': 'name.covalent', 'n2f-cov': 'name.covalent', 'sort-ic': 'name.ionicOrCovalent', 'sort-type': 'name.ionicOrCovalent', 'acid-bin': 'name.binaryAcid', 'acid-oxy': 'name.oxyacid', 'acid-pair': 'name.oxyacid' };
+  'f2n-cov': 'name.covalent', 'n2f-cov': 'name.covalent', 'sort-ic': 'name.ionicOrCovalent', 'sort-type': 'name.ionicOrCovalent', 'acid-bin': 'name.binaryAcid', 'acid-oxy': 'name.oxyacid', 'acid-pair': 'name.oxyacid', 'acid-fam': 'name.oxyacid' };
 function methodId(q) {
   if (!q) return '';
   if (q.topic === 'f2n-poly') return q.c && q.c.type === 2 ? 'name.romanNumeral' : 'name.ionicName';
