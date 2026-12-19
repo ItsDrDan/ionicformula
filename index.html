@@ -773,6 +773,8 @@ function ionicNameCheck(raw, q){
   let cp, ap;
   if(U.endsWith(' ' + an)){ cp = U.slice(0, -an.length - 1); ap = an; } else { cp = words[0]; ap = words.slice(1).join(' '); }
   const rm = cp.match(/\(([^)]*)\)\s*$/), base = cp.replace(/\(.*$/, '').trim();
+  const bare = base.match(/^(.+) ([ivx]+)$/);
+  if(bare && bare[1] === cn) return c.type === 2 ? { ok: false, slip: 'missing-roman-numeral', note: `Put the Roman numeral in parentheses, right after the metal: ${cn}(${c.roman}).${bare[2] !== c.roman.toLowerCase() ? ' Then check the numeral: ' + backCalc(c, a, n).text : ''}` } : { ok: false, slip: 'roman-numeral-on-fixed-charge', note: `${cap(cn)} only ever forms ${ionHTML(c, true)}, so it never gets a Roman numeral. Just write “${cn}”.` };
   if(base !== cn) return { ok: false, slip: 'other', note: `${fHTML(c.sym)} is <b>${cn}</b>.${c.id === 'NH4' ? ' NH₄⁺ is the ammonium ion.' : ''}` };
   if(c.type === 1 && rm) return { ok: false, slip: 'roman-numeral-on-fixed-charge', note: `${cap(cn)} only ever forms ${ionHTML(c, true)}, so it never gets a Roman numeral. Just write “${cn}”.${c.poly ? '' : ' ' + STEPS_RULE}` };
   if(c.type === 2){
@@ -868,6 +870,7 @@ function acidNameCheck(raw, q){
     if(U === W.replace(/^hydro/, '')) return { ok: false, slip: 'acid-suffix', note: `Acids with no oxygen start with <b>hydro-</b>: ${q.name}.` };
     if(/ous acid$|ide acid$/.test(U) || /^hydro/.test(U)) return { ok: false, slip: 'acid-suffix', note: `-ide anions become <b>hydro-…-ic acid</b>: ${x.anion} → ${q.name}.` };
   } else {
+    if(/^hydrogen /.test(U)) return { ok: false, slip: 'acid-suffix', note: `Dissolved in water it is an acid, so name it as an acid from its anion, ${x.anion}: -ate → -ic acid, -ite → -ous acid.` };
     if(/^hydro/.test(U)) return { ok: false, slip: 'acid-suffix', note: 'hydro- is only for acids with no oxygen. This one has oxygen, so name it from its polyatomic ion.' };
     if(acidSwap(U) === W) return { ok: false, slip: 'acid-suffix', note: `It comes from <b>${x.anion}</b>. -ate → -ic acid, -ite → -ous acid.` };
     if(/(ate|ite) acid$/.test(U)) return { ok: false, slip: 'acid-suffix', note: `Change the ending: -ate → -ic, -ite → -ous. ${cap(x.anion)} → <b>${q.name}</b>.` };
@@ -1049,6 +1052,7 @@ function genHyd(dir){
         const ws = U.split(' '), last = ws[ws.length - 1];
         if(!/hydrate$/.test(last)) return { ok: false, slip: 'hydrate-water', note: `Don’t forget the water: ${water.replace('H2O', 'H₂O')} → <b>${wname}</b>.` };
         const r = ionicNameCheck(ws.slice(0, -1).join(' '), ionicQ); if(!r.ok) return r;
+        if(last === normName(wname)) return { ok: true, note: r.note || '' };
         return { ok: false, slip: 'wrong-prefix', note: `${w} water${w > 1 ? 's' : ''} → <b>${wname}</b> (${PREFIX[w]}- = ${w}).` };
       },
       steps: [...f2nSteps(ionicQ).filter(s => !s.final), { ask: `How many waters, and what is the word for them?`, choices: shuffle([{ html: wname, ok: true }, { html: PREFIX[Math.max(1, w - 1)] + 'hydrate', why: `There are ${w}.` }, { html: 'hydrate', why: 'Use a prefix for the number of waters.' }].filter((x, i, arr) => arr.findIndex(y => y.html === x.html) === i)), why: `${PREFIX[w]}- = ${w}.` }, { ask: 'Now type the whole name: ionic name, then the hydrate word.', final: true }] });
@@ -1108,8 +1112,9 @@ function genSort(mode){
     { html: '<b>Covalent</b><small>two nonmetals: prefixes</small>', ok: it.k === 'cov', slip: 'prefix-on-ionic', why: metalWhy }];
   const right = choices.find(x => x.ok);
   const sol = it.k === 'cov' ? `${fHTML(it.formula)} (${it.name}) has only nonmetals: a <b>covalent molecule</b>, named with prefixes.` :
+    mode === 'ic' ? `${fHTML(it.formula)} (${it.name}): ${it.c.id === 'NH4' ? 'ammonium (NH₄⁺) is a polyatomic cation' : it.c.name.toLowerCase().replace(/\(.*$/, '') + ' is a metal'} joined to an anion, so it is <b>ionic</b>.` :
     it.k === 't2' ? `${fHTML(it.formula)} (${it.name}): ${it.c.name.toLowerCase()} can have more than one charge, so it is <b>Type II ionic</b> and gets a Roman numeral.` :
-    `${fHTML(it.formula)} (${it.name}): ${it.c.id === 'NH4' ? 'ammonium (NH₄⁺) is a polyatomic cation with one charge' : it.c.name.toLowerCase() + ' has only one charge'}, so it is <b>${mode === 'ic' ? 'ionic' : 'Type I ionic'}</b>.`;
+    `${fHTML(it.formula)} (${it.name}): ${it.c.id === 'NH4' ? 'ammonium (NH₄⁺) is a polyatomic cation with one charge' : it.c.name.toLowerCase() + ' has only one charge'}, so it is <b>Type I ionic</b> (no Roman numeral).`;
   const steps = [{ ask: 'Is there a metal (or NH₄⁺) in it?', choices: shuffle([{ html: 'Yes', ok: it.k !== 'cov', why: ionicWhy }, { html: 'No, only nonmetals', ok: it.k === 'cov', why: metalWhy }]), why: it.k === 'cov' ? 'Only nonmetals → covalent.' : 'A metal or ammonium cation → ionic.' }];
   if(mode === 'type' && it.k !== 'cov') steps.push({ ask: `Can ${it.c.name.toLowerCase()} have more than one charge?`, choices: shuffle([{ html: 'Yes', ok: it.k === 't2', why: `${cap(it.c.name)} only forms one charge.` }, { html: 'No', ok: it.k === 't1', why: `${cap(it.c.name)} can have more than one charge.` }]), why: it.k === 't2' ? 'More than one charge → Type II (variable charge).' : 'One charge → Type I (predictable charge). ' + STEPS_RULE });
   return { topic: 'sort-' + mode, tag: it.k === 'cov' ? 'Covalent' : it.k === 't2' ? 'Type II' : 'Type I', kind: 'choice', grid: true, eq: shown, eqText: showName, video: it.k === 'cov' ? 'covalent' : 'naming',
