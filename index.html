@@ -747,6 +747,7 @@ function ionicSolution(q){
   if(old) lines.push(`Older name: ${cationName(c)} = <b>${old}</b> (-ous = the lower charge, -ic = the higher charge).`);
   if(c.type === 1) lines.push(`${cap(c.name)} only ever forms ${ionHTML(c, true)}, so no Roman numeral.`);
   else if(q.kind === 'name') lines.push(`Find the metal’s charge from the anion: ${backCalc(c, a, n).text}`);
+  else if(c.id === 'Hg2_1') lines.push(`Mercury(I) is ${ionHTML(c, true)}: two Hg⁺ bonded together.`);
   else lines.push(`The Roman numeral (${c.roman}) is the charge: ${ionHTML(c, true)}.`);
   lines.push(`Swap-drop (criss-cross) the charges: ${a.charge} : ${c.charge}${g > 1 ? `, then reduce (÷${g}) to ${n.cCount} : ${n.aCount}` : ''}.`);
   lines.push(`Check: ${sumLine(c, a, n)} ✓`);
@@ -929,7 +930,7 @@ function n2fSteps(q){
   const cIon = ionHTML(c, true), aIon = ionHTML(a, false);
   const oWhy = q.oldName ? `“${q.oldName}” is the older name for ${cationName(c)}: -ous is the lower charge, -ic is the higher. ` : '';
   const cWhy = oWhy + (c.id === 'Hg2_1' ? 'Mercury(I) is the Hg₂²⁺ ion: two Hg⁺ bonded together.' : c.type === 2 ? `The Roman numeral is the charge: (${c.roman}) = +${c.charge}.` : c.poly ? `${cap(c.name)} is ${cIon} (Green Sheet).` : `${cap(c.name)} always forms ${cIon}.`);
-  steps.push({ ask: `What ion is <b>${q.oldName || cationName(c)}</b>?`, choices: shuffle([1, 2, 3, 4].map(k => ({ html: fHTML(c.sym) + chargeSup(k, true), ok: k === c.charge, why: q.oldName ? `${cap(q.oldName)} = ${cationName(c)}. -ous is the lower charge, -ic is the higher${c.id === 'Hg2_1' ? '; mercurous is Hg₂²⁺ (two Hg⁺ together)' : ''}.` : c.type === 2 ? 'The Roman numeral tells you the charge.' : c.poly ? 'Use the Green Sheet.' : STEPS_RULE }))), why: cWhy });
+  steps.push({ ask: `What ion is <b>${q.oldName || cationName(c)}</b>?`, choices: shuffle([1, 2, 3, 4].map(k => ({ html: fHTML(c.sym) + chargeSup(k, true), ok: k === c.charge, why: q.oldName ? `${cap(q.oldName)} = ${cationName(c)}. -ous is the lower charge, -ic is the higher${c.id === 'Hg2_1' ? '; mercurous is Hg₂²⁺ (two Hg⁺ together)' : ''}.` : c.id === 'Hg2_1' ? 'Mercury(I) is two Hg⁺ bonded together. Add their charges.' : c.type === 2 ? 'The Roman numeral tells you the charge.' : c.poly ? 'Use the Green Sheet.' : STEPS_RULE }))), why: cWhy });
   const aChoices = [{ html: aIon, ok: true }];
   partners(a).slice(0, 2).forEach(p => aChoices.push({ html: ionHTML(p, false), why: `That is ${p.name}.` }));
   [1, 2, 3].filter(k => k !== a.charge).slice(0, 3 - aChoices.length + 1).forEach(k => aChoices.push({ html: fHTML(a.sym) + chargeSup(k, false), why: `${cap(a.name)} has a ${a.charge}− charge.` }));
@@ -995,7 +996,7 @@ function genIonic(dir, set, o){
   } else {
     Object.assign(q, { kind: 'formula', eq: q.oldName ? `${q.oldName} ${a.name}` : name, eqText: true, prompt: 'Write the formula for this ionic compound.', placeholder: 'e.g. Ca3(PO4)2',
       answer: fHTML(formula), plain: formula, accept: q.variants.filter(v => v !== formula), check: raw => ionicFormulaCheck(toPlain(raw), q), steps: n2fSteps(q),
-      hint: `<span class="tip">Professor Tip:</span> ${q.oldName ? OLD_RULE + ' ' : ''}Write each ion with its charge, metal first, swap-drop (criss-cross) the charge numbers as subscripts, reduce, then check that the charges add to zero.${a.poly ? ' Use parentheses if you need more than one polyatomic ion.' : ''}` });
+      hint: `<span class="tip">Professor Tip:</span> ${q.oldName ? OLD_RULE + ' ' : ''}${c.id === 'Hg2_1' ? 'Mercury(I) is a pair of atoms, Hg₂²⁺. Keep the Hg₂ together as one ion (never reduce its 2), then add enough anions to cancel its 2+ charge.' : 'Write each ion with its charge, metal first, swap-drop (criss-cross) the charge numbers as subscripts, reduce, then check that the charges add to zero.'}${a.poly ? ' Use parentheses if you need more than one polyatomic ion.' : ''}` });
   }
   q.solution = ionicSolution(q);
   q.video = set === 'poly' ? 'greensheet' : 'naming';
