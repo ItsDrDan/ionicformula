@@ -517,7 +517,7 @@ function buildOxyacidPool(){
   BASE_OXYANIONS.forEach(base=>{
     const stem = ACID_STEMS[base.name]; if(!stem) return;
     const iteName = base.name.replace(/ate$/, 'ite'), iteSym = changeOxygenCount(base.sym,-1);
-    acids.push({formula:acidFormulaFromAnion(base.sym, base.charge), name:`${stem.ic} acid`, family:'oxyacid', anion:base.name, aSym:base.sym, charge:base.charge, form:'ate'});
+    acids.push({formula:acidFormulaFromAnion(base.sym, base.charge), name:`${stem.ic} acid`, family:'oxyacid', anion:base.name, aSym:base.sym, charge:base.charge, form:'ate', ...(base.name === 'silicate' ? {alt:['H4SiO4']} : {})}); // H4SiO4 is accepted for silicic acid too (Dr. Dan, 2026-12-23)
     acids.push({formula:acidFormulaFromAnion(iteSym, base.charge), name:`${stem.ous} acid`, family:'oxyacid', anion:iteName, aSym:iteSym, charge:base.charge, form:'ite'});
     if(halogenAteNames.has(base.name)){
       const perSym = changeOxygenCount(base.sym,1), hypoSym = changeOxygenCount(base.sym,-2);
